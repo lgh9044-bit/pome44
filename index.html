@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공리적 시론: 김언 '외투' 기하학적 궤적</title>
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <style>
+        body { margin: 0; background-color: #111; color: #fff; font-family: 'Pretendard', sans-serif; }
+        #plot { width: 100vw; height: 100vh; }
+        #info { position: absolute; top: 10px; left: 10px; z-index: 10; background: rgba(0,0,0,0.7); padding: 15px; border-left: 3px solid #ffd700; }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h2>공리적 시론 (Axiomatic Poetics)</h2>
+        <p>Z = y * tan((π/10) * (5 - x))</p>
+        <p>텍스트: 김언, 「외투」</p>
+    </div>
+    <div id="plot"></div>
+
+    <script>
+        // 1. 김언 '외투' 분석 데이터 (x=0, x=10의 특이점은 렌더링을 위해 극한 근사치 적용)
+        const nodes = [
+            {step: 1, x: 5, y: 3, text: "나는 외로운 외투가 되어간다"},
+            {step: 2, x: 3, y: 8, text: "외투를 벗긴다고 달라지는 사정은 없다"},
+            {step: 3, x: 5, y: 1, text: "외투는 벗어도 외투니까"},
+            {step: 4, x: 2, y: 8, text: "외투는 입어도 외투가 되어 걸어간다"},
+            {step: 5, x: 1, y: 9, text: "입장을 대변하는 자세로"},
+            {step: 6, x: 2, y: 3, text: "물론 말은 필요 없다"},
+            {step: 7, x: 1, y: 8, text: "소용없는 말을 하려고..."},
+            {step: 8, x: 9, y: 9, text: "외롭고 차가운 외투가 되어 서 있었다 (첫 단절)"},
+            {step: 9, x: 3, y: 2, text: "계절이 바뀌고 있다"},
+            {step: 10, x: 2, y: 2, text: "겨울이었는데 봄이었고..."},
+            {step: 11, x: 0.05, y: 7, text: "겨울이 되어서야 외투는... (양의 특이점 폭발)"},
+            {step: 12, x: 1, y: 9, text: "거부할 수 없는 외투를 껴입고..."},
+            {step: 13, x: 5, y: 8, text: "외투는 외투의 뜻을 따른다"},
+            {step: 14, x: 5, y: 8, text: "가자는 대로 가고 있다"},
+            {step: 15, x: 2, y: 2, text: "저곳이 겨울이라면 더 갈 수 있다"},
+            {step: 16, x: 2, y: 8, text: "불편함이 없다"},
+            {step: 17, x: 3, y: 4, text: "없어야 한다"},
+            {step: 18, x: 7, y: 4, text: "형상만 유지해 주면 된다"},
+            {step: 19, x: 9.95, y: 9, text: "어떤 사람이 들어가서 녹더라도 (음의 특이점 추락)"}
+        ];
+
+        // 시적 에너지 Z 도출 함수
+        function calculateZ(x, y) {
+            return y * Math.tan((Math.PI / 10) * (5 - x));
+        }
+
+        let nodeX = [], nodeY = [], nodeZ = [], nodeText = [];
+        nodes.forEach(n => {
+            n.z = calculateZ(n.x, n.y);
+            nodeX.push(n.x);
+            nodeY.push(n.y);
+            nodeZ.push(n.z);
+            nodeText.push(`Step ${n.step}<br>x:${n.x}, y:${n.y}<br>${n.text}`);
+        });
+
+        // 2. 100단계 보간법 (연속적 궤적 생성)
+        let curveX = [], curveY = [], curveZ = [];
+        for (let i = 0; i < nodes.length - 1; i++) {
+            let p1 = nodes[i], p2 = nodes[i + 1];
+            for (let j = 0; j <= 100; j++) {
+                let t = j / 100.0;
+                let cx = p1.x + (p2.x - p1.x) * t;
+                let cy = p1.y + (p2.y - p1.y) * t;
+                let cz = calculateZ(cx, cy);
+                curveX.push(cx);
+                curveY.push(cy);
+                curveZ.push(cz);
+            }
+        }
+
+        // 3. 3D 트레이스 설정
+        const traceNodes = {
+            x: nodeX, y: nodeY, z: nodeZ,
+            mode: 'markers+text',
+            marker: { size: 5, color: '#aaaaaa' },
+            text: nodeText,
+            hoverinfo: 'text',
+            type: 'scatter3d',
+            name: '이산적 노드 (문장)'
+        };
+
+        const traceCurve = {
+            x: curveX, y: curveY, z: curveZ,
+            mode: 'lines',
+            line: { width: 4, color: '#00e5ff' },
+            type: 'scatter3d',
+            hoverinfo: 'none',
+            name: '에너지 보텍스 궤적'
+        };
+
+        const traceGoldenBall = {
+            x: [curveX[0]], y: [curveY[0]], z: [curveZ[0]],
+            mode: 'markers',
+            marker: { size: 12, color: '#ffd700', symbol: 'circle' },
+            type: 'scatter3d',
+            name: '투신하는 텍스트 (시간성 T)'
+        };
+
+        // 4. 애니메이션 프레임 생성
+        let frames = [];
+        for (let i = 0; i < curveX.length; i += 2) { // 속도 조절을 위해 i+=2
+            frames.push({
+                name: i.toString(),
+                data: [{ x: [curveX[i]], y: [curveY[i]], z: [curveZ[i]] }],
+                traces: [2] // traceGoldenBall만 업데이트
+            });
+        }
+
+        // 5. 레이아웃 및 렌더링
+        const layout = {
+            scene: {
+                xaxis: { title: 'X (일탈도/모순)', range: [0, 10], backgroundcolor: "#222" },
+                yaxis: { title: 'Y (질감/밀도)', range: [0, 10], backgroundcolor: "#222" },
+                zaxis: { title: 'Z (시적 에너지)', range: [-150, 150], backgroundcolor: "#222" },
+                bgcolor: '#111'
+            },
+            paper_bgcolor: '#111',
+            font: { color: '#fff' },
+            margin: { l: 0, r: 0, b: 0, t: 0 },
+            updatemenus: [{
+                type: 'buttons',
+                showactive: false,
+                x: 0.1, y: 0.1,
+                buttons: [{
+                    label: '▶ 투신(投身) 궤적 실행',
+                    method: 'animate',
+                    args: [null, {
+                        frame: { duration: 20, redraw: true },
+                        fromcurrent: true,
+                        transition: { duration: 0 }
+                    }]
+                }]
+            }]
+        };
+
+        Plotly.newPlot('plot', [traceNodes, traceCurve, traceGoldenBall], layout).then(function() {
+            Plotly.addFrames('plot', frames);
+        });
+    </script>
+</body>
+</html>
